@@ -470,7 +470,7 @@ app.get("/apps.json", (c) => {
 						"h": 13,
 						"state": {
 							"params": {
-								"tag": "100328"
+								"tag": "equities"
 							},
 							"chartView": {
 								"enabled": false,
@@ -537,7 +537,7 @@ app.get("/apps.json", (c) => {
 						"h": 6,
 						"state": {
 							"params": {
-								"tag": "100196"
+								"tag": "fed"
 							},
 							"chartView": {
 								"enabled": false,
@@ -803,6 +803,226 @@ app.get("/apps.json", (c) => {
 		"groups": []
 
 	},
+	{
+		"name": "Polymarket V2",
+		"img": "https://upload.wikimedia.org/wikipedia/commons/7/75/Company_Logo_Polymarket.png",
+		"img_dark": "https://upload.wikimedia.org/wikipedia/commons/7/75/Company_Logo_Polymarket.png",
+		"img_light": "https://upload.wikimedia.org/wikipedia/commons/7/75/Company_Logo_Polymarket.png",
+		"description": "Didier version of Polymarket app",
+		"allowCustomization": true,
+		"tabs": {
+			"overview": {
+				"id": "overview",
+				"name": "overview",
+				"layout": [
+					{
+						"i": "trending_tags",
+						"x": 0,
+						"y": 0,
+						"w": 13,
+						"h": 16,
+						"state": {
+							"params": {
+								"tag": "gemini-3"
+							},
+							"chartView": {
+								"enabled": false,
+								"chartType": "line"
+							},
+							"columnState": {
+								"default": {
+									"columnVisibility": {
+										"hiddenColIds": [
+											"slug"
+										]
+									},
+									"rowSelection": [
+										"3"
+									]
+								}
+							}
+						},
+						"groups": [
+							"Group 1"
+						]
+					},
+					{
+						"i": "top_events",
+						"x": 13,
+						"y": 0,
+						"w": 27,
+						"h": 16,
+						"state": {
+							"params": {
+								"tag": "gemini-3",
+								"active": "true",
+								"limit": "10"
+							},
+							"chartModel": {
+								"modelType": "range",
+								"chartType": "groupedBar",
+								"chartOptions": {
+									"line": {
+										"series": {
+											"label": {
+												"enabled": false
+											},
+											"tooltip": {
+												"enabled": true
+											}
+										}
+									}
+								},
+								"suppressChartRanges": true,
+								"cellRange": {
+									"columns": [
+										"title",
+										"volume"
+									]
+								}
+							},
+							"chartView": {
+								"enabled": true,
+								"chartType": "groupedBar"
+							},
+							"columnState": {
+								"default": {
+									"columnPinning": {
+										"leftColIds": [
+											"id"
+										],
+										"rightColIds": []
+									},
+									"columnOrder": {
+										"orderedColIds": [
+											"title",
+											"volume",
+											"liquidity",
+											"volume24hr",
+											"volume1mo",
+											"volume1yr",
+											"startDate",
+											"endDate",
+											"active",
+											"id",
+											"markets"
+										]
+									}
+								}
+							}
+						},
+						"groups": [
+							"Group 1"
+						]
+					},
+					{
+						"i": "event_markets_price_table",
+						"x": 0,
+						"y": 33,
+						"w": 40,
+						"h": 15,
+						"state": {
+							"params": {
+								"tag": "gemini-3",
+								"title": "Which company has best AI model end of 2025?"
+							},
+							"chartModel": {
+								"modelType": "range",
+								"chartType": "line",
+								"chartOptions": {},
+								"suppressChartRanges": true
+							},
+							"chartView": {
+								"enabled": true,
+								"chartType": "line"
+							}
+						},
+						"groups": [
+							"Group 1",
+							"Group 2"
+						]
+					},
+					{
+						"i": "top_events",
+						"x": 0,
+						"y": 16,
+						"w": 40,
+						"h": 17,
+						"state": {
+							"params": {
+								"tag": "fed",
+								"active": "true",
+								"limit": "10",
+								"title": "Fed decision in December?"
+							},
+							"chartModel": {
+								"modelType": "range",
+								"chartType": "groupedBar",
+								"chartOptions": {},
+								"suppressChartRanges": true,
+								"cellRange": {
+									"columns": [
+										"title",
+										"volume"
+									]
+								}
+							},
+							"chartView": {
+								"enabled": false,
+								"chartType": "groupedBar"
+							},
+							"columnState": {
+								"default": {
+									"columnPinning": {
+										"leftColIds": [
+											"id"
+										],
+										"rightColIds": []
+									},
+									"columnOrder": {
+										"orderedColIds": [
+											"title",
+											"volume",
+											"liquidity",
+											"volume24hr",
+											"volume1mo",
+											"volume1yr",
+											"startDate",
+											"endDate",
+											"active",
+											"id",
+											"markets"
+										]
+									},
+									"rowSelection": [
+										"0"
+									]
+								}
+							}
+						},
+						"groups": [
+							"Group 1",
+							"Group 2"
+						]
+					}
+				]
+			}
+		},
+		"groups": [
+			{
+				"name": "Group 1",
+				"type": "param",
+				"paramName": "tag",
+				"defaultValue": "gemini-3"
+			},
+			{
+				"name": "Group 2",
+				"type": "endpointParam",
+				"paramName": "title",
+				"defaultValue": "Which company has best AI model end of 2025?"
+			}
+		]
+	}
 	]);
 });
 
@@ -853,34 +1073,67 @@ app.get("/widgets.json", (c) => {
 			],
 		},
 		top_events: {
-			name: "Top Events",
-			description: "Get the top events on Polymarket (volume > 1.0)",
+			name: "Events Stats",
+			description: "View detailed statistics for Polymarket events including trading volume, liquidity, and market activity. Filter by topic and status.",
 			source: "Polymarket",
 			endpoint: "/polymarket/top_events",
 			params: [
 				{
-					paramName: "limit",
-					description: "The number of events to return",
-					type: "number",
-					value: 500,
-				},
-				{
-					paramName: "status",
-					description: "The status of the events to return",
-					type: "text",
-					value: "active",
-					options: [
-						{ label: "Active", value: "active" },
-						{ label: "Ended", value: "resolved" },
-					],
-				},
-				{
 					paramName: "tag",
-					description: "The tag to filter the markets by",
+					description: "Filter events by topic/category (e.g., 'trump', 'fed', 'ukraine', 'sports'). Leave empty for all topics.",
 					type: "text",
-					value: "100389",
+					value: "",
+				},
+				{
+					paramName: "active",
+					description: "Toggle between active (ongoing) and ended (resolved) events. Active events can still be traded.",
+					label: "Show Active Events",
+					type: "boolean",
+					value: true,
+				},
+				{
+					paramName: "limit",
+					description: "Maximum number of events to display (1-100). Higher values may impact performance.",
+					type: "number",
+					value: 30,
+				},
+				{
+					paramName: "title",
+					description: "Event selection for cross-widget synchronization. Click on an event title in the table to update related widgets.",
+					label: "Selected Event",
+					type: "endpoint",
+					optionsEndpoint: "/polymarket/event_options",
+					defaultEndpoint: "/polymarket/event_default",
+					optionsParams: {
+						tag: "$tag",
+						active: "$active"
+					},
+					defaultParams: {
+						tag: "$tag"
+					},
+					show: false,
 				},
 			],
+			data: {
+				table: {
+					showAll: true,
+					columnsDefs: [
+						{
+							field: "title",
+							headerName: "Title",
+							cellDataType: "text",
+							renderFn: "cellOnClick",
+							renderFnParams: {
+								actionType: "groupBy",
+								groupBy: {
+									paramName: "title",
+									valueField: "title"
+								}
+							}
+						}
+					]
+				}
+			},
 		},
 		top_markets: {
 			name: "Top Markets",
@@ -906,9 +1159,9 @@ app.get("/widgets.json", (c) => {
 				},
 				{
 					paramName: "tag",
-					description: "The tag to filter the markets by",
+					description: "The tag to filter the markets by (e.g. trump, fed, ukraine)",
 					type: "text",
-					value: "100389",
+					value: "trump",
 				},
 			],
 		},
@@ -989,10 +1242,50 @@ app.get("/widgets.json", (c) => {
 			],
 		},
 		trending_tags: {
-			name: "Trending Tags",
-			description: "Get the trending tags on Polymarket",
+			name: "Trending Topics",
+			description: "Discover trending topics and categories on Polymarket, sorted by most recent activity. Click on any topic to filter events and markets.",
 			source: "Polymarket",
 			endpoint: "/polymarket/trending_tags",
+			params: [
+				{
+					paramName: "tag",
+					description: "Selected topic tag (automatically set when clicking on a topic label in the table)",
+					type: "text",
+					value: "",
+					show: false,
+				},
+			],
+			data: {
+				table: {
+					showAll: false,
+					columnsDefs: [
+						{
+							field: "label",
+							headerName: "Label",
+							cellDataType: "text",
+							renderFn: "cellOnClick",
+							renderFnParams: {
+								actionType: "groupBy",
+								groupBy: {
+									paramName: "tag",
+									valueField: "slug"
+								}
+							}
+						},
+						{
+							field: "slug",
+							headerName: "Slug",
+							cellDataType: "text",
+							show: false
+						},
+						{
+							field: "createdAt",
+							headerName: "Created At",
+							cellDataType: "text"
+						}
+					]
+				}
+			},
 		},
 		home_cards: {
 			name: "Home Cards",
@@ -1013,8 +1306,8 @@ app.get("/widgets.json", (c) => {
 					value: 0,
 				},
 				{
-					paramName: "tag_id",
-					description: "Optional tag ID to filter the events",
+					paramName: "tag",
+					description: "Optional tag slug to filter the events (e.g. trump, fed, ukraine)",
 					type: "text",
 					value: "",
 				},
@@ -1063,6 +1356,35 @@ app.get("/widgets.json", (c) => {
 						{ label: "Created Date", value: "createdAt" },
 						{ label: "Reaction Count", value: "reactionCount" },
 					],
+				},
+			],
+		},
+		event_markets_price_table: {
+			name: "Event Markets Historical",
+			description: "Historical price data for all markets within a selected event. Displays time series data with timestamps and market prices, updated twice daily.",
+			source: "Polymarket",
+			endpoint: "/polymarket/event_markets_price_table",
+			params: [
+				{
+					paramName: "tag",
+					description: "Filter available events by topic/category. Syncs with topic selection from other widgets.",
+					type: "text",
+					value: "",
+				},
+				{
+					paramName: "title",
+					description: "Select an event to view historical price data for all its markets. Updates automatically when clicking events in other widgets.",
+					label: "Event Selection",
+					type: "endpoint",
+					value: "",
+					optionsEndpoint: "/polymarket/event_options",
+					defaultEndpoint: "/polymarket/event_default",
+					optionsParams: {
+						tag: "$tag"
+					},
+					defaultParams: {
+						tag: "$tag"
+					},
 				},
 			],
 		},

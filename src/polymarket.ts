@@ -448,9 +448,10 @@ polymarket.get("/search_tags", async (c) => {
 });
 
 polymarket.get("/top_events", async (c) => {
-	const { limit, status, tag } = c.req.query();
+	const { limit, active, tag } = c.req.query();
+	const isActive = active === "true" || active === true;
 	const response = await fetch(
-		`https://gamma-api.polymarket.com/events?active=${status === "active"}&closed=${status === "resolved"}&limit=${limit}&order=volume&ascending=false&volume_num_min=1.0${tag ? `&tag_id=${tag}` : ""}`,
+		`https://gamma-api.polymarket.com/events?active=${isActive}&closed=${!isActive}&limit=${limit}&order=volume&ascending=false&volume_num_min=1.0${tag ? `&tag_slug=${tag}` : ""}`,
 	);
 	const data = (await response.json()) as (Event & {
 		volume: number;
@@ -463,15 +464,7 @@ polymarket.get("/top_events", async (c) => {
 
 	return c.json(
 		data.map((event) => ({
-			id: event.id,
 			title: event.title,
-			active: !event.closed,
-			markets: event.markets
-				.map(
-					(market) =>
-						`${market.slug}: ${Array.isArray(market.outcomes) ? market.outcomes.map((outcome, i) => `${outcome}(${market.outcomePrices[i]})`).join("/") : ""}`,
-				)
-				.join("\n"),
 			volume: event.volume,
 			liquidity: event.liquidity,
 			volume24hr: event.volume24hr,
@@ -480,6 +473,14 @@ polymarket.get("/top_events", async (c) => {
 			volume1yr: event.volume1yr,
 			startDate: event.startDate,
 			endDate: event.endDate,
+			active: !event.closed,
+			id: event.id,
+			markets: event.markets
+				.map(
+					(market) =>
+						`${market.slug}: ${Array.isArray(market.outcomes) ? market.outcomes.map((outcome, i) => `${outcome}(${market.outcomePrices[i]})`).join("/") : ""}`,
+				)
+				.join("\n"),
 		})),
 	);
 });
@@ -487,7 +488,7 @@ polymarket.get("/top_events", async (c) => {
 polymarket.get("/top_markets", async (c) => {
 	const { limit, status, tag } = c.req.query();
 	const response = await fetch(
-		`https://gamma-api.polymarket.com/markets?active=${status === "active"}&closed=${status === "resolved"}&limit=${limit}&order=volume&ascending=false&volume_num_min=1.0${tag ? `&tag_id=${tag}` : ""}`,
+		`https://gamma-api.polymarket.com/markets?active=${status === "active"}&closed=${status === "resolved"}&limit=${limit}&order=volume&ascending=false&volume_num_min=1.0${tag ? `&tag_slug=${tag}` : ""}`,
 	);
 	const data = (await response.json()) as Market[];
 
@@ -819,9 +820,15 @@ polymarket.get("/trending_tags", async (c) => {
 
 	const data = (await response.json()) as TrendingTag[];
 
+	// Sort by createdAt from most recent to least recent
+	const sortedData = data.sort((a, b) => {
+		const dateA = new Date(a.createdAt).getTime();
+		const dateB = new Date(b.createdAt).getTime();
+		return dateB - dateA; // Most recent first
+	});
 
 	return c.json(
-		data.map((tag) => ({
+		sortedData.map((tag) => ({
 			id: tag.id,
 			label: tag.label,
 			slug: tag.slug,
@@ -971,12 +978,12 @@ polymarket.get("/event_price_history", async (c) => {
 });
 
 polymarket.get("/home_cards", async (c) => {
-	const { limit = "20", offset = "0", tag_id } = c.req.query();
+	const { limit = "20", offset = "0", tag } = c.req.query();
 
 	let url = `https://gamma-api.polymarket.com/events/pagination?limit=${limit}&active=true&archived=false&closed=false&order=volume24hr&ascending=false&offset=${offset}`;
 	
-	if (tag_id && tag_id.trim() !== "") {
-		url += `&tag_id=${tag_id}`;
+	if (tag && tag.trim() !== "") {
+		url += `&tag_slug=${tag}`;
 	}
 
 	const response = await fetch(url);
@@ -1021,6 +1028,194 @@ polymarket.get("/home_cards", async (c) => {
 			url: event.url,
 		})),
 	);
+});
+
+polymarket.get("/event_options", async (c) => {
+	const { tag } = c.req.query();
+	
+	// Fetch events sorted by volume (highest first) based on tag
+	const response = await fetch(
+		`https://gamma-api.polymarket.com/events?limit=500&order=volume&ascending=false${tag ? `&tag_slug=${tag}` : ""}`,
+	);
+	const data = (await response.json()) as Event[];
+	
+	// Return events as label/value pairs for dropdown, sorted by volume
+	// First item (highest volume) will be the default
+	const options = data.map((event) => ({
+		label: event.title,
+		value: event.title
+	}));
+	
+	return c.json(options);
+});
+
+polymarket.get("/event_default", async (c) => {
+	const { tag } = c.req.query();
+	
+	// Fetch events sorted by volume to get the highest volume one
+	const response = await fetch(
+		`https://gamma-api.polymarket.com/events?limit=1&order=volume&ascending=false${tag ? `&tag_slug=${tag}` : ""}`,
+	);
+	const data = (await response.json()) as Event[];
+	
+	// Return the title of the highest volume event as the value
+	// This format is expected by OpenBB for setting default dropdown values
+	if (data.length > 0) {
+		return c.text(data[0].title);
+	}
+	
+	return c.text("");
+});
+
+polymarket.get("/event_markets_price_table", async (c) => {
+	let { title, tag } = c.req.query();
+
+	// Fetch events sorted by volume (highest first) to find the one with matching title or auto-select
+	const searchResponse = await fetch(
+		`https://gamma-api.polymarket.com/events?limit=500&order=volume&ascending=false${tag ? `&tag_slug=${tag}` : ""}`,
+	);
+	const events = (await searchResponse.json()) as Event[];
+	
+	let matchedEvent;
+	
+	if (title) {
+		// Try exact match first, then case-insensitive
+		matchedEvent = events.find(e => e.title === title);
+		if (!matchedEvent) {
+			matchedEvent = events.find(e => e.title.trim().toLowerCase() === title.trim().toLowerCase());
+		}
+		
+		if (!matchedEvent) {
+			return c.json({ error: `Event not found: "${title}" (searched ${events.length} events)` }, 404);
+		}
+	} else {
+		// No title provided - auto-select the highest volume event (first in the sorted list)
+		if (events.length === 0) {
+			return c.json({ error: "No events available for the selected tag" }, 404);
+		}
+		matchedEvent = events[0]; // Highest volume event
+	}
+
+	// Fetch event details by ID
+	const eventResponse = await fetch(`https://gamma-api.polymarket.com/events/${matchedEvent.id}`);
+
+	if (!eventResponse.ok) {
+		return c.json({ error: "Event not found" }, 404);
+	}
+
+	const event = (await eventResponse.json()) as DetailedEvent;
+
+	// Get price history for each market with 2 data points per day for all time
+	const marketDataPromises = event.markets.map(async (market) => {
+		const tokenIds = parseClobTokenIds(market.clobTokenIds);
+		const yesTokenId = tokenIds.yes;
+		
+		if (!yesTokenId) {
+			return {
+				marketId: market.id,
+				marketName: market.question,
+				priceHistory: { history: [] }
+			};
+		}
+
+		try {
+			// Use fidelity of 720 minutes (12 hours = 2 data points per day) - same as event_price_history
+			const priceHistoryResponse = await fetch(
+				`https://clob.polymarket.com/prices-history?interval=all&market=${yesTokenId}&fidelity=720`,
+			);
+
+			if (!priceHistoryResponse.ok) {
+				return {
+					marketId: market.id,
+					marketName: market.question,
+					priceHistory: []
+				};
+			}
+
+			const priceHistory = await priceHistoryResponse.json() as PriceHistoryResponse;
+
+			return {
+				marketId: market.id,
+				marketName: market.question,
+				priceHistory,
+			};
+		} catch (error) {
+			return {
+				marketId: market.id,
+				marketName: market.question,
+				priceHistory: { history: [] }
+			};
+		}
+	});
+
+	const marketDataResults = await Promise.all(marketDataPromises);
+
+	// Filter out markets with no price history
+	const marketsWithData = marketDataResults.filter(m => m.priceHistory.history && m.priceHistory.history.length > 0);
+
+	if (marketsWithData.length === 0) {
+		return c.json({ error: "No price history available for this event" }, 404);
+	}
+
+	// Group timestamps by minute to reduce sparse data
+	const timestampGroups = new Map<string, { timestamps: number[], prices: Map<string, number> }>();
+	
+	marketsWithData.forEach(market => {
+		// Use market.question as column name (truncate if too long)
+		const columnName = market.marketName.length > 50 
+			? market.marketName.substring(0, 47) + '...' 
+			: market.marketName;
+		
+		market.priceHistory.history.forEach(point => {
+			// Round timestamp to the nearest minute
+			const minuteKey = new Date(point.t * 1000).toISOString().substring(0, 16); // YYYY-MM-DDTHH:MM
+			
+			if (!timestampGroups.has(minuteKey)) {
+				timestampGroups.set(minuteKey, { timestamps: [], prices: new Map() });
+			}
+			
+			const group = timestampGroups.get(minuteKey)!;
+			group.timestamps.push(point.t);
+			
+			// Store the price for this market at this minute
+			// If multiple prices in same minute, last one wins
+			group.prices.set(columnName, point.p * 100);
+		});
+	});
+
+	// Sort minute keys
+	const sortedMinutes = Array.from(timestampGroups.keys()).sort();
+
+	// Create table data with one row per minute
+	const tableData = sortedMinutes.map(minuteKey => {
+		const group = timestampGroups.get(minuteKey)!;
+		const row: Record<string, any> = {
+			Date: minuteKey.replace('T', ' '), // Format as YYYY-MM-DD HH:MM
+		};
+		
+		// Add prices for all markets
+		marketsWithData.forEach(market => {
+			const columnName = market.marketName.length > 50 
+				? market.marketName.substring(0, 47) + '...' 
+				: market.marketName;
+			
+			// Get the price for this market at this minute
+			const price = group.prices.get(columnName);
+			row[columnName] = price !== undefined ? Number(price.toFixed(2)) : null;
+		});
+
+		return row;
+	});
+
+	// Sort by date ascending (oldest first)
+	tableData.sort((a, b) => {
+		const dateA = new Date(a.Date).getTime();
+		const dateB = new Date(b.Date).getTime();
+		return dateA - dateB;
+	});
+
+	// Return as regular JSON table data
+	return c.json(tableData);
 });
 
 polymarket.get("/event_comments", async (c) => {
